@@ -19,7 +19,8 @@ pipeline {
             echo 'Django checks passed. Proceeding to next stage...'
       }
     }
-      stage('Deploy') {
+
+    stage('Deploy') {
       steps {
         // Build the image
         sh 'docker build -t todo .'
@@ -54,6 +55,7 @@ pipeline {
         }
       }
     }
+  }
 
   // Task 1: pipeline-level post-build actions
   post {
