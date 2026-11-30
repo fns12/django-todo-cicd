@@ -23,7 +23,7 @@ pipeline {
     stage('Deploy') {
       steps {
         // Build the image
-        sh 'docker build -t todo .'
+        sh 'docker buld -t todo .'
         
         // Run the container with a specific name (e.g., 'todo_container')
         sh 'docker run -d -p 8000:8000 --name todo_container todo'
