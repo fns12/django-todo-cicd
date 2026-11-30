@@ -4,12 +4,19 @@ pipeline {
   stages {
       stage('Build') {
       agent {
-        docker { image 'django:latest' }
+        // The old 'django:latest' image ships Django 1.x on Python 3.4, which cannot
+        // run this Django 3.2 app. Use the same Python base as the Dockerfile instead.
+        docker { image 'python:3.9-slim' }
       }
       steps {
-            // Run the Django server in the foreground
-            sh 'python3 manage.py check' 
-            echo 'Django server started. Proceeding to next stage...'
+            // Install Django 3.2 in a virtual environment inside the build container
+            sh '''
+              python3 -m venv .venv
+              . .venv/bin/activate
+              pip install --no-cache-dir django==3.2
+              python manage.py check
+            '''
+            echo 'Django checks passed. Proceeding to next stage...'
       }
     }
 
