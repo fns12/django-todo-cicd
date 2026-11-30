@@ -34,15 +34,28 @@ pipeline {
           // Sleep for 2 minutes before stopping and deleting containers
           sleep 120
 
-          // Stop the container using its name
+          // Stop and remove the container (|| true keeps cleanup from failing
+          // if the container was never created, e.g. when the build fails)
           echo 'Stopping container...'
-          sh 'docker stop todo_container'
+          sh 'docker stop todo_container || true'
 
-          // Remove the container
           echo 'Removing container...'
-          sh 'docker rm todo_container'
+          sh 'docker rm todo_container || true'
         }
       }
+    }
+  }
+
+  // Task 1: pipeline-level post-build actions
+  post {
+    success {
+      echo 'Pipeline executed successfully'
+    }
+    failure {
+      echo 'Pipeline execution failed'
+    }
+    always {
+      echo 'Pipeline execution completed'
     }
   }
 }
