@@ -19,32 +19,41 @@ pipeline {
             echo 'Django checks passed. Proceeding to next stage...'
       }
     }
-
-    stage('Deploy') {
+      stage('Deploy') {
       steps {
         // Build the image
         sh 'docker build -t todo .'
-        
-        // Run the container with a specific name (e.g., 'todo_container')
-        sh 'docker run -d -p 8000:8000 --name todo_container todo'
+
+        // Task 2: run two containers from the same image
+        sh 'docker run -d -p 8000:8000 --name todo_container1 todo'
+        sh 'docker run -d -p 8001:8000 --name todo_container2 todo'
+
+        // Task 2: verify that both containers are running
+        sh 'docker ps --filter "name=todo_container"'
+        sh '''
+          for c in todo_container1 todo_container2; do
+            if [ "$(docker inspect -f '{{.State.Running}}' $c)" = "true" ]; then
+              echo "$c is running"
+            else
+              echo "$c is NOT running"; exit 1
+            fi
+          done
+        '''
       }
       post {
         always {
           echo 'Waiting for 2 minutes before stopping and deleting containers...'
-          // Sleep for 2 minutes before stopping and deleting containers
           sleep 120
 
-          // Stop and remove the container (|| true keeps cleanup from failing
-          // if the container was never created, e.g. when the build fails)
-          echo 'Stopping container...'
-          sh 'docker stop todo_container || true'
+          // Task 2: stop and remove both containers after deployment
+          echo 'Stopping containers...'
+          sh 'docker stop todo_container1 todo_container2 || true'
 
-          echo 'Removing container...'
-          sh 'docker rm todo_container || true'
+          echo 'Removing containers...'
+          sh 'docker rm todo_container1 todo_container2 || true'
         }
       }
     }
-  }
 
   // Task 1: pipeline-level post-build actions
   post {
