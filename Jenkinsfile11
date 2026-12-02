@@ -2,28 +2,41 @@ pipeline {
   agent any
 
   stages {
-      stage('Build') {
+    stage('Build') {
       agent {
         // The old 'django:latest' image ships Django 1.x on Python 3.4, which cannot
         // run this Django 3.2 app. Use the same Python base as the Dockerfile instead.
         docker { image 'python:3.9-slim' }
       }
       steps {
-            // Install Django 3.2 in a virtual environment inside the build container
-            sh '''
-              python3 -m venv .venv
-              . .venv/bin/activate
-              pip install --no-cache-dir django==3.2
-              python manage.py check
-            '''
-            echo 'Django checks passed. Proceeding to next stage...'
+        // Task 4: show which branch is being built (runs on every branch)
+        echo "Building from branch: ${env.GIT_BRANCH}"
+
+        // Install Django 3.2 in a virtual environment inside the build container
+        sh '''
+          python3 -m venv .venv
+          . .venv/bin/activate
+          pip install --no-cache-dir django==3.2
+          python manage.py check
+        '''
+        echo 'Django checks passed. Proceeding to next stage...'
       }
     }
 
     stage('Deploy') {
+      // Task 4: deploy only from the develop branch
+      when {
+        expression {
+          def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
+          return branch == 'develop' || branch.endsWith('/develop')
+        }
+      }
       steps {
         // Build the image
         sh 'docker build -t todo .'
+
+        // Remove leftover containers from any earlier aborted run
+        sh 'docker rm -f todo_container1 todo_container2 || true'
 
         // Task 2: run two containers from the same image
         sh 'docker run -d -p 8000:8000 --name todo_container1 todo'
