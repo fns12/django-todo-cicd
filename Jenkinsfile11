@@ -1,7 +1,39 @@
 pipeline {
   agent any
 
+  environment {
+    // Task 1: the GitHub repository to check out
+    REPO_URL = 'https://github.com/fns12/django-todo-cicd.git'
+  }
+
   stages {
+    stage('Code Checkout') {
+      steps {
+        script {
+          // Use the branch this job is configured for (e.g. origin/develop -> develop).
+          // Defaults to develop if Jenkins gives no branch.
+          env.CHECKOUT_BRANCH = (env.GIT_BRANCH ?: 'origin/develop').replaceFirst('^origin/', '')
+        }
+
+        // Retrieve the source code from the specified repository and branch
+        git branch: env.CHECKOUT_BRANCH, url: env.REPO_URL
+
+        // Display repository details
+        sh '''
+          echo "Repository name : $(basename -s .git "$(git config --get remote.origin.url)")"
+          echo "Remote URL      : $(git config --get remote.origin.url)"
+          echo "Current branch  : $CHECKOUT_BRANCH"
+          echo "Latest commit   : $(git log -1 --oneline)"
+        '''
+
+        // Display files and directories in the workspace
+        sh '''
+          echo "Files in workspace: $WORKSPACE"
+          ls -la
+        '''
+      }
+    }
+
     stage('Build') {
       agent {
         // The old 'django:latest' image ships Django 1.x on Python 3.4, which cannot
@@ -70,7 +102,7 @@ pipeline {
     }
   }
 
-  // Task 1: pipeline-level post-build actions
+  // Pipeline-level post-build actions
   post {
     success {
       echo 'Pipeline executed successfully'
